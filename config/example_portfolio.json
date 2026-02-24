@@ -1,0 +1,39 @@
+{
+  "portfolio": [
+    {
+      "ticker": "PETR4",
+      "name": "Petrobras",
+      "sector": "Energy",
+      "cvm_code": 9512,
+      "notes": "Brazilian state-controlled oil company"
+    },
+    {
+      "ticker": "VALE3",
+      "name": "Vale",
+      "sector": "Materials",
+      "cvm_code": 4170,
+      "notes": "World's largest iron ore producer"
+    },
+    {
+      "ticker": "AAPL",
+      "name": "Apple Inc.",
+      "sector": "Technology",
+      "sec_cik": "0000320193",
+      "notes": "Consumer electronics and services"
+    },
+    {
+      "ticker": "MSFT",
+      "name": "Microsoft Corporation",
+      "sector": "Technology",
+      "sec_cik": "0000789019",
+      "notes": "Cloud computing and software"
+    }
+  ],
+  "analysis_settings": {
+    "quarters_lookback": 8,
+    "include_macro": true,
+    "macro_focus_regions": ["US", "BR"],
+    "language": "en",
+    "report_format": "markdown"
+  }
+}
