@@ -112,7 +112,8 @@ def _parse_cvm_zip(
 
                 for _, row in df.iterrows():
                     try:
-                        value = float(row.get("VL_CONTA", 0) or 0)
+                        # CVM DFP/ITR files report VL_CONTA in R$ thousands (mil reais)
+                        value = float(row.get("VL_CONTA", 0) or 0) * 1000
                         period_end = pd.to_datetime(row["DT_FIM_EXERC"]).date()
                         statements.append(
                             FinancialStatement(

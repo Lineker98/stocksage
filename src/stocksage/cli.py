@@ -74,12 +74,13 @@ def analyze(
     # Save reports
     from stocksage.report.generator import save_report, generate_portfolio_summary
 
+    lang = portfolio.analysis_settings.language
     for report in reports:
-        path = save_report(report)
+        path = save_report(report, language=lang)
         console.print(f"[green]Report saved: {path}[/green]")
 
     if len(reports) > 1:
-        summary = generate_portfolio_summary(reports)
+        summary = generate_portfolio_summary(reports, language=lang)
         summary_path = Path("reports") / "PORTFOLIO_SUMMARY.md"
         summary_path.write_text(summary, encoding="utf-8")
         console.print(f"[green]Portfolio summary saved: {summary_path}[/green]")
@@ -172,7 +173,10 @@ async def _analyze_stocks(stocks, portfolio, years, skip_valuation, skip_ai, aut
                 task = progress.add_task("Generating AI narrative...", total=None)
                 from stocksage.ai.analyst import generate_narrative, derive_recommendation
 
-                ai_narrative = await generate_narrative(data, analysis, valuations, macro)
+                ai_narrative = await generate_narrative(
+                    data, analysis, valuations, macro,
+                    language=portfolio.analysis_settings.language,
+                )
                 progress.update(task, completed=True, description="AI narrative complete!")
 
         # 5. Build report

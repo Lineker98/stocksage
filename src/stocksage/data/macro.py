@@ -1,14 +1,38 @@
-"""Macroeconomic data fetcher using FRED API."""
+"""Macroeconomic data fetcher using FRED API and BCB (Brazil)."""
 
 from __future__ import annotations
 
 import asyncio
 
+import httpx
 from loguru import logger
 
 from stocksage.config.models import MacroData
 from stocksage.config.settings import get_settings
 from stocksage.utils.cache import TTL_MACRO, cached
+
+# BCB SGS series 432 = Selic Meta (target rate set by COPOM), no API key required
+_BCB_SELIC_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json"
+
+
+def _fetch_selic_bcb() -> float | None:
+    """Fetch the current Selic target rate from BCB (Banco Central do Brasil).
+
+    Returns the rate as a decimal (e.g. 0.1375 for 13.75%).
+    Series 432 is updated after each COPOM meeting — always current.
+    """
+    try:
+        response = httpx.get(_BCB_SELIC_URL, timeout=10)
+        response.raise_for_status()
+        records = response.json()
+        if records:
+            raw = float(records[-1]["valor"])
+            date = records[-1]["data"]
+            logger.debug(f"BCB Selic Meta: {raw}% (date={date})")
+            return raw / 100.0
+    except Exception as e:
+        logger.warning(f"Failed to fetch Selic from BCB API: {e}")
+    return None
 
 
 def _get_fred_client():
@@ -62,16 +86,19 @@ async def fetch_macro_data(market: str = "US") -> MacroData:
         data.unemployment_rate = _fetch_series(fred, "UNRATE")
 
         if market == "BR":
-            data.selic_rate = _fetch_series(fred, "INTDSRBRM193N")
+            # BCB API gives the real Selic Meta (COPOM target) — always up to date.
+            # INTDSRBRM193N on FRED is the rediscount (penalty) rate, NOT the Selic.
+            selic = _fetch_selic_bcb()
+            if selic is not None:
+                data.selic_rate = selic  # already a decimal from _fetch_selic_bcb
+            else:
+                logger.warning("BCB Selic unavailable; Selic rate will be N/A in report")
 
         if data.risk_free_rate is not None:
             data.risk_free_rate = data.risk_free_rate / 100.0
 
         if data.fed_funds_rate is not None:
             data.fed_funds_rate = data.fed_funds_rate / 100.0
-
-        if data.selic_rate is not None:
-            data.selic_rate = data.selic_rate / 100.0
 
         return data
 
