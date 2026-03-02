@@ -26,6 +26,12 @@ Your analysis should:
 - Include forward-looking considerations with appropriate caveats
 - Structure with clear sections: Executive Summary, Key Metrics, Trends, Outlook
 
+CRITICAL DATA INTEGRITY RULES:
+- Use ONLY the exact figures explicitly provided in the context below.
+- If a metric shows "N/A", do NOT substitute any value from memory or training data — simply omit that metric from your analysis.
+- Never invent, estimate, or recall interest rates, GDP figures, inflation, or any financial metrics not present in the context.
+- If you are unsure whether a number came from the provided data, do not use it.
+
 Write in a professional, analytical tone. Be concise but thorough."""
 
 
@@ -62,8 +68,7 @@ def _build_context(
         ("Earnings CAGR", fund.get("earnings_cagr"), ".1%"),
     ]
     for name, val, fmt in metrics:
-        if val is not None:
-            sections.append(f"- {name}: {val:{fmt}}")
+        sections.append(f"- {name}: {val:{fmt}}" if val is not None else f"- {name}: N/A")
 
     # Quarterly trends
     qt = analysis.quarterly_trends
@@ -96,7 +101,7 @@ def _build_context(
             )
 
     # Macro context
-    sections.append("\n## Macro Environment")
+    sections.append("\n## Macro Environment (use ONLY these figures — N/A means data unavailable)")
     macro_items = [
         ("Fed Funds Rate", macro.fed_funds_rate, ".2%"),
         ("Selic Rate", macro.selic_rate, ".2%"),
@@ -106,8 +111,7 @@ def _build_context(
         ("Risk-Free Rate", macro.risk_free_rate, ".2%"),
     ]
     for name, val, fmt in macro_items:
-        if val is not None:
-            sections.append(f"- {name}: {val:{fmt}}")
+        sections.append(f"- {name}: {val:{fmt}}" if val is not None else f"- {name}: N/A")
 
     return "\n".join(sections)
 
@@ -117,6 +121,7 @@ async def generate_narrative(
     analysis: AnalysisResult,
     valuations: list[ValuationResult],
     macro: MacroData,
+    language: str = "en",
 ) -> str:
     """Generate AI investment narrative using Claude."""
     settings = get_settings()
@@ -126,6 +131,10 @@ async def generate_narrative(
         return ""
 
     context = _build_context(data, analysis, valuations, macro)
+
+    lang_instruction = (
+        f" Write your entire analysis in {language}." if language.lower() != "en" else ""
+    )
 
     try:
         import anthropic
@@ -140,7 +149,8 @@ async def generate_narrative(
                     "role": "user",
                     "content": (
                         f"Write a comprehensive investment analysis for the following company. "
-                        f"Include an executive summary, bull/bear cases, and your overall assessment.\n\n"
+                        f"Include an executive summary, bull/bear cases, and your overall assessment."
+                        f"{lang_instruction}\n\n"
                         f"{context}"
                     ),
                 }

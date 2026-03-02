@@ -63,7 +63,11 @@ async def analyze_sector(data: FinancialData) -> dict[str, Any]:
 
     def _get_peers():
         try:
-            yf_ticker = f"{data.ticker}.SA" if data.market.value == "BR" else data.ticker
+            yf_ticker = (
+                f"{data.ticker}.SA"
+                if data.market.value == "BR" and not data.ticker.endswith(".SA")
+                else data.ticker
+            )
             t = yf.Ticker(yf_ticker)
             # Use recommendations or similar tickers if available
             peer_tickers = []
