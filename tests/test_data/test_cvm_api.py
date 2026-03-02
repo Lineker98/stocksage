@@ -46,10 +46,10 @@ class TestParseCvmZip:
     def test_parse_keeps_highest_version(self):
         zip_bytes = _make_cvm_zip(9512)
         statements = _parse_cvm_zip(zip_bytes, 9512, "annual")
-        # Account 3.01 should have version 2 value (100500000)
+        # Account 3.01 should have version 2 value (100500000 in CSV * 1000 = 100500000000)
         revenue = [s for s in statements if s.account_code == "3.01"]
         assert len(revenue) == 1
-        assert revenue[0].value == 100500000
+        assert revenue[0].value == 100500000 * 1000
 
     def test_parse_bad_zip(self):
         statements = _parse_cvm_zip(b"not a zip", 9512, "annual")
